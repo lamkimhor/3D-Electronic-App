@@ -8,13 +8,13 @@
   const back = [['Menu', '/menu']];
   const presses = () => parts().filter(p => p.type === 'button');
 
-  function menu() {
+  function menu(head) {
     const c = cam(), rows = [];
     if (c) rows.push([['Take a photo', '/photo'], [c._flash ? 'Flash off' : 'Flash on', c._flash ? '/flash off' : '/flash on'], ['What do you see?', '/look']], [['Red ball', '/see red'], ['Green ball', '/see green'], ['Blue ball', '/see blue']], [['Person', '/see person'], ['Nothing', '/see none'], [c.props.moves ? 'Stop moving' : 'Move it', c.props.moves ? '/move off' : '/move on']], [[watch ? 'Alerts off' : 'Alerts on', watch ? '/alert off' : '/alert on']]);
     if (has('feeder')) rows.push([['Feed the fish', '/feed'], ['Feeder status', '/status']], [['100 g', '/amount 100'], ['300 g', '/amount 300'], ['500 g', '/amount 500']]);
     if (presses().length) rows.push(presses().slice(0, 3).map((p, i, l) => [l.length > 1 ? `Press button ${i + 1}` : 'Press the button', '/press ' + (i + 1)]));
     rows.push([['Picture of the bench', '/bench'], ['Parts and values', '/parts']], [['Serial monitor', '/serial'], ['Circuit check', '/checks']], [['Choose a project', '/projects'], Lab.app.running() ? ['Stop', '/stop'] : ['Run', '/run']]);
-    say(`3D electronics lab\nProject: ${title()}\nThe simulation is ${Lab.app.running() ? 'running' : 'stopped'}.`, rows);
+    say(`${typeof head === 'string' && head ? head : '3D electronics lab'}\nProject: ${title()}\nThe simulation is ${Lab.app.running() ? 'running' : 'stopped'}.`, rows);
   }
   const HELP = `You can press the buttons in /menu, or type:
 
@@ -36,6 +36,13 @@
 /run, /stop - start or stop
 
 Fish feeder project: /feed, /status, /amount 300, /time 18:30`;
+
+  // sent each time the lab comes online: the commands that work in this project, with the buttons
+  ph.hello = () => {
+    const l = [...(cam() ? ['/photo - take a photo', '/look - what the camera sees', '/flash on - camera light', '/alert on - photo when something new appears'] : []), ...(has('feeder') ? ['/feed - feed the fish', '/status - food left and next feeding', '/amount 300 - grams for one feeding', '/time 18:30 - set feeding time 3'] : []),
+      ...(presses().length ? ['/press 1 - press a button'] : []), '/bench - picture of the 3D bench', '/parts - parts and values', '/projects - choose a project', '/menu - all buttons', '/help - all commands'];
+    menu(`The 3D lab is online!\n\nCommands:\n${l.join('\n')}\n`);
+  };
 
   // ---- alerts: a photo each time the camera sees something new --------------------
   let watch = false, seen = null, last = 0;
@@ -71,7 +78,7 @@ Fish feeder project: /feed, /status, /amount 300, /time 18:30`;
   const number = (a, lo, hi) => { const n = parseFloat(a); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
 
   const DO = {
-    menu, start: menu, help: () => say(HELP, [back]), projects: a => projects(+a || 1), project: a => open(+a), bench, parts: list,
+    menu: () => menu(), start: () => ph.hello(), help: () => say(HELP, [back]), projects: a => projects(+a || 1), project: a => open(+a), bench, parts: list,
     run: () => { Lab.app.run(); Lab.app.tab('phone'); ph.show('tg'); say(Lab.app.running() ? 'The simulation is running.' : 'It could not start. The sketch has a mistake: ' + (Lab.app.checks().at(-1) || ''), [back]); },
     stop: () => { Lab.app.stop(); say('The simulation is stopped.', [[['Run', '/run'], ['Menu', '/menu']]]); },
     serial: () => { const t = Lab.app.serial().replace(/\r/g, '').trimEnd().split('\n').slice(-12).join('\n'); say(t ? 'Serial monitor:\n' + t : 'The serial monitor is empty.', [[['Again', '/serial'], ['Menu', '/menu']]]); },
@@ -100,7 +107,7 @@ Fish feeder project: /feed, /status, /amount 300, /time 18:30`;
     if (f) { f(m[2].trim()); return true; }
     if (/^(photo|flash|camera)$/.test(k) && !cam()) { say('This project has no ESP32-CAM.', [[['Choose a project', '/projects']]]); return true; }
     if (/^(photo|flash|camera|status)$/.test(k) && cam()) return false; if (has('nodemcu')) return false;
-    if (k === 'status') { menu(); return true; }
+    if (k === 'status') { menu(''); return true; }
     say(/^(feed|amount|time)$/.test(k) ? 'That command is for the solar fish feeder project.' : `I don't know /${k}.`, [[['Menu', '/menu'], ['Help', '/help']]]); return true;
   };
 }

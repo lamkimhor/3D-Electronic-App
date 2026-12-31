@@ -38,7 +38,12 @@
   document.addEventListener('visibilitychange', stay); setInterval(stay, 15000);
   ph.live = () => !!bot?.chat;
   ph.onBot = ({ text, photo, buttons = ph.nextButtons }) => { if (!bot?.chat) return; if (photo) photo.toBlob(blob => push(blob ? { blob, text, buttons } : { text, buttons }), 'image/jpeg', .9); else push({ text, buttons }); };
-  const ready = b => { state(`connected to @${b.name}`, true); msg(''); box.open = false; $('#tgkeys').hidden = true; api(b, 'setMyCommands', { commands: JSON.stringify(ph.commands.map(([command, description]) => ({ command, description }))) }).catch(() => {}); };
+  // say hello when the lab has started, so that the first command already works
+  async function hello(b) {
+    for (let i = 0; i < 40; i++) { const l = Lab.app?.running() ? Lab.app.st().parts.filter(p => p.type === 'espcam' || p.type === 'nodemcu') : null; if (l?.every(p => p._online || p.dead || (i > 12 && !p._pw))) break; await wait(300); }
+    if (bot === b) ph.hello?.();
+  }
+  const ready = b => { hello(b); state(`connected to @${b.name}`, true); msg(''); box.open = false; $('#tgkeys').hidden = true; api(b, 'setMyCommands', { commands: JSON.stringify(ph.commands.map(([command, description]) => ({ command, description }))) }).catch(() => {}); };
 
   async function listen(b) {
     let next = -1, first = true, bad = 0; // -1 skips messages from before the lab was connected
@@ -50,7 +55,7 @@
           if (q && chat === b.chat) api(b, 'answerCallbackQuery', { callback_query_id: q.id }).catch(() => {}); // stops the loading mark on the button
           if (!text) { if (chat === b.chat && !q) push({ text: 'I can read only text. Send /menu to see what I can do.' }); continue; }
           if (chat === b.chat) { ph.tgSend(text); }
-          else if (!b.chat && text === code) { b.chat = chat; remember(); ready(b); push({ text: 'Connected to the 3D electronics lab! Press Menu to see everything I can do. The bot works while the lab page is open.', buttons: [[['Menu', '/menu'], ['Help', '/help']]] }); }
+          else if (!b.chat && text === code) { b.chat = chat; remember(); ready(b); }
           else if (!b.chat) { b.wrong = (b.wrong || 0) + 1; if (b.wrong > 10) { b.wrong = 0; pairText(); } }
         }
         if (first) { first = false; if (next < 0) next = 0; }
