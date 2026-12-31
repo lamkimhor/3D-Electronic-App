@@ -17,7 +17,7 @@ It needs an internet connection, because it loads Three.js and CodeMirror from j
 3. Open **Phone > Telegram > My real Telegram bot**, paste the token and press **Connect**.
 4. Send the number you see to your bot. Now `/photo`, `/flash` and `/status` work from your phone.
 
-You do this once: after that the lab connects by itself every time you open it in the same browser. You can also type any text, and it goes to your phone. Keep the page open and visible. The token stays in your browser: never put it in these files.
+You do this once: after that the lab connects by itself every time you open it in the same browser. You can also type any text, and it goes to your phone. The bot works while the page is open, also when it is behind other windows, and stops when you close the page or the computer sleeps. The token stays in your browser: never put it in these files.
 
 ## Add your own project
 

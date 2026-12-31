@@ -325,15 +325,22 @@
   }
   sim.onFault = (k, m) => { log(k === 'warn' ? 'warn' : 'bad', m); if (k === 'trip') tripped = true; }; let tripped = false;
   let last = 0, tick = 0, rate = 1;
-  function loop(now) {
-    requestAnimationFrame(loop); const dt = Math.min(50, now - last || 16); last = now;
+  // browsers stop animation frames on hidden pages, so a small worker keeps time there and the lab goes on running
+  function background() {
+    let w; try { w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 40)'], { type: 'text/javascript' }))); } catch { return; }
+    w.onmessage = () => { if (document.hidden && running) step(performance.now()); };
+  }
+  background();
+  function loop(now) { requestAnimationFrame(loop); step(now); }
+  function step(now) {
+    const dt = Math.min(50, now - last || 16); last = now;
     if (running) {
       const t0 = sim.t; sim.frame(dt); rate += ((sim.t - t0) / 1000 / dt - rate) * .05;
       if (tripped) { tripped = false; stop(); }
       else { for (const p of st.parts) { const m = meshes.get(p.id); if (p.dead && !/x$/.test(m.key)) m.key += 'x', panel(); Lab.MODELS[p.type].upd?.(m.inner, p, sim, dt); } sound(); if (++tick % 6 === 0) { live(); $('#clock').textContent = sim.fast ? `${sim.t < 1e4 ? (sim.t / 1e3).toFixed(2) : (sim.t / 1e3).toFixed(1)} ms, slow motion` : `${(sim.t / 1e6).toFixed(1)} s${rate < .85 ? `, ${Math.round(rate * 100)}% speed` : ''}`; } if (Lab.inst?.isOpen() && tick % 2 === 0) Lab.inst.draw(); }
       dirty = true;
     }
-    flush(); if (dirty && bench.clientWidth) { dirty = false; for (const p of st.parts) if (!running && meshes.has(p.id)) Lab.MODELS[p.type].upd?.(meshes.get(p.id).inner, p, null, 0); const cd = cam.position.distanceTo(ctl.target); scene.fog.near = Math.max(130, cd * 1.15); scene.fog.far = Math.max(300, cd * 2.4); ren.render(scene, cam); }
+    flush(); if (dirty && bench.clientWidth && !document.hidden) { dirty = false; for (const p of st.parts) if (!running && meshes.has(p.id)) Lab.MODELS[p.type].upd?.(meshes.get(p.id).inner, p, null, 0); const cd = cam.position.distanceTo(ctl.target); scene.fog.near = Math.max(130, cd * 1.15); scene.fog.far = Math.max(300, cd * 2.4); ren.render(scene, cam); }
   }
 
   // ---- buttons, dialogs, keys ---------------------------------------------

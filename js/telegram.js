@@ -32,6 +32,9 @@
     }
     sending = false;
   }
+  // while a bot is connected, ask the computer not to go to sleep (this works while the page is on the screen)
+  let awake = null; const stay = async () => { if (!bot?.chat || document.hidden || awake) return; try { awake = await navigator.wakeLock.request('screen'); awake.addEventListener('release', () => { awake = null; }); } catch {} };
+  document.addEventListener('visibilitychange', stay); setInterval(stay, 15000);
   ph.live = () => !!bot?.chat;
   ph.onBot = ({ text, photo }) => { if (!bot?.chat) return; if (photo) photo.toBlob(blob => blob ? push({ blob, text }) : push({ text }), 'image/jpeg', .9); else push({ text }); };
 
@@ -42,8 +45,8 @@
         const l = await api(b, 'getUpdates', { offset: next, timeout: first ? 0 : 25, allowed_updates: '["message"]' }, stopper.signal); if (bot !== b) return; bad = 0;
         for (const u of l) {
           next = u.update_id + 1; const chat = u.message?.chat?.id, text = u.message?.text?.trim(); if (first || !chat || !text) continue;
-          if (chat === b.chat) { if (text === '/start') push({ text: 'The 3D lab is connected.' }); else ph.tgSend(text); if (document.hidden) push({ text: 'Tip: keep the lab page open and visible on your computer. The simulation pauses when the page is hidden.' }); }
-          else if (!b.chat && text === code) { b.chat = chat; remember(); state(`connected to @${b.name}`, true); msg('Only your chat can use the bot. Keep this page open.'); push({ text: 'Connected to the 3D electronics lab! Send /photo or /status, or any text.' }); }
+          if (chat === b.chat) { if (text === '/start') push({ text: 'The 3D lab is connected.' }); else ph.tgSend(text); }
+          else if (!b.chat && text === code) { b.chat = chat; remember(); state(`connected to @${b.name}`, true); msg('Only your chat can use the bot. It works while this page is open, also in the background.'); push({ text: 'Connected to the 3D electronics lab! Send /photo or /status, or any text.' }); }
           else if (!b.chat) { b.wrong = (b.wrong || 0) + 1; if (b.wrong > 10) { b.wrong = 0; pairText(); } }
         }
         if (first) { first = false; if (next < 0) next = 0; }
@@ -55,14 +58,14 @@
       }
     }
   }
-  function off() { stopper?.abort(); bot = null; queue = []; state('off'); $('#tgrb').textContent = 'Connect'; $('#tgtoken').disabled = false; }
+  function off() { stopper?.abort(); bot = null; queue = []; awake?.release().catch(() => {}); state('off'); $('#tgrb').textContent = 'Connect'; $('#tgtoken').disabled = false; }
   async function on(token, saved) {
     token = token.trim(); if (!/^\d+:[\w-]{20,}$/.test(token)) return msg('That is not a bot token. It looks like 123456789:ABC… and comes from @BotFather.');
     $('#tgrb').disabled = true; state('connecting…'); msg('');
     try {
       const b = { token }, me = await api(b, 'getMe'); Object.assign(b, { name: me.username, id: me.id }); if (saved?.chat && saved.id === me.id) b.chat = saved.chat;
       bot = b; stopper = new AbortController(); $('#tgtoken').value = ''; $('#tgtoken').disabled = true; $('#tgrb').textContent = 'Disconnect';
-      if (b.chat) { state(`connected to @${b.name}`, true); msg('Only your chat can use the bot. Keep this page open.'); } else { box.open = true; pairText(); } remember(); listen(b);
+      if (b.chat) { state(`connected to @${b.name}`, true); msg('Only your chat can use the bot. It works while this page is open, also in the background.'); } else { box.open = true; pairText(); } remember(); listen(b);
     } catch (e) { state('off'); msg(e.status === 401 || e.status === 404 ? 'Telegram does not know this token. Copy it again from @BotFather.' : e.message); }
     $('#tgrb').disabled = false;
   }
