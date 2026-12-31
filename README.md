@@ -15,7 +15,7 @@ It needs an internet connection, because it loads Three.js and CodeMirror from j
 1. In Telegram, open **@BotFather**, send `/newbot` and copy the token.
 2. Open the lab (your website link, or `index.html` on your computer) and choose a project with the ESP32-CAM or the NodeMCU.
 3. Open **Phone > Telegram > My real Telegram bot**, paste the token and press **Connect**.
-4. Send the number you see to your bot. Now `/photo`, `/flash` and `/status` work from your phone.
+4. Send the number you see to your bot. Now send `/menu`: buttons for photos, alerts, projects, parts, the serial monitor and more. `/help` lists every command.
 
 You do this once: after that the lab connects by itself every time you open it in the same browser. You can also type any text, and it goes to your phone. The bot works while the page is open, also when it is behind other windows, and stops when you close the page or the computer sleeps. The token stays in your browser: never put it in these files.
 
@@ -43,7 +43,7 @@ To delete a project, remove its line. If something goes wrong, open the file on 
 
 ## Ask AI with GitHub Copilot
 
-A GitHub Pages website cannot use Copilot by itself, so on the website Ask AI only shows these steps. To use it, run the lab on your own computer. You need [Node.js](https://nodejs.org) 22.12 or newer and a GitHub account with Copilot.
+A GitHub Pages website cannot use Copilot by itself, so the website hides Ask AI. To use it, run the lab on your own computer. You need [Node.js](https://nodejs.org) 22.12 or newer and a GitHub account with Copilot.
 
 ```
 npm install

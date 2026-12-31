@@ -34,4 +34,6 @@
     return { text: join() };
   }
   Lab.copilot = { sample };
+  // on the website there is no Copilot helper, so Ask AI is hidden there
+  if (!local && !globalThis.claude) for (const e of document.querySelectorAll('#askbtn, #tabs [data-t=ai]')) e.hidden = true;
 }

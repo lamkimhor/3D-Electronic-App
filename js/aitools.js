@@ -157,5 +157,5 @@
   ];
   // wrap: tool errors go back to Claude as text, so it can fix the call
   const tools = () => T.map(t => ({ ...t, execute: async input => { try { return t.execute(input || {}); } catch (e) { throw e; } } }));
-  Lab.aiTools = { tools, begin, changed, undoAll, snapshot: () => before, types: () => Object.keys(P).map(k => `${k} (${P[k].name})`).join(', ') };
+  Lab.aiTools = { tools, setProp, begin, changed, undoAll, snapshot: () => before, types: () => Object.keys(P).map(k => `${k} (${P[k].name})`).join(', ') };
 }

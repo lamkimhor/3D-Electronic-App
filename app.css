@@ -309,3 +309,6 @@ canvas.tg.pic{width:200px;max-width:80%;padding:3px;height:auto}
 #tgreal{border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13.5px;flex:none}#tgreal summary{cursor:pointer}#tgrs.on{color:var(--green)}#tgrf{display:flex;gap:6px;margin:8px 0 6px}#tgrf input{flex:1;min-width:0;min-height:34px}#tgrf button{min-height:34px}.tgrem{display:flex;align-items:center;gap:7px}.tgrem input{margin:0;min-height:0}#tgrm{margin:6px 0 2px;color:var(--amber);line-height:1.45}#tgrm:empty{display:none}
 #ph-tg{overflow:auto}#tgchat{flex:1 0 110px}
 #tgfake{margin:0;font-size:13px;color:var(--soft)}
+#askbtn[hidden],#tabs [hidden]{display:none}
+#tgreal[open]{padding-bottom:8px}#tgreal summary b{font-weight:600}
+#tgkeys[hidden]{display:none}#tgchat{flex-basis:70px;min-height:70px}

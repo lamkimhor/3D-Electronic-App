@@ -42,7 +42,7 @@
     live: null, // telegram.js: true while a real chat is connected
     tgSend: m => tgSend(m, 0, true), // a message that came from the real chat
     tgIn(s) { bubble(s, 'in'); }, // a line from the Arduino, passed on by the NodeMCU
-    tgPhoto(c, name) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Photo: ' + name); c.className = 'tg in pic'; add(c); ph.onBot?.({ photo: c, text: 'Photo from the ESP32-CAM: ' + name }); },
+    tgPhoto(c, name, caption) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Photo: ' + name); c.className = 'tg in pic'; add(c); ph.onBot?.({ photo: c, text: caption || 'Photo from the ESP32-CAM: ' + name, buttons: caption ? null : [[['Again', '/photo'], ['Menu', '/menu']]] }); },
     reset() { $('#tgchat').textContent = ''; name = ''; ph.btLinked = false; bout.textContent = ''; status(); note('Phone browser', 'Run a sketch that joins the Wi-Fi and starts a web server, then press Go.'); },
   };
   // Telegram chat: messages travel phone -> NodeMCU -> the serial port its TX is wired to
@@ -51,6 +51,7 @@
   const node = () => { const s = Lab.app?.sim(); return Lab.app?.running() ? s.parts.find(p => p.type === 'nodemcu' && !p.dead) : null; };
   function tgSend(m, tries = 0, real = false) {
     m = m.trim(); if (!m) return; if (!tries) bubble(m, 'out'); const s = Lab.app.sim(), d = node(), say = t => bubble(t, 'note');
+    if (!tries && ph.live?.() && ph.extra?.(m)) return; // the menu of the real bot
     if (!tries && ph.live?.() && m[0] !== '/') { if (!real) ph.onBot({ text: m }); if (!d) return; } // ordinary text is a chat between the lab and the real phone
     if (!Lab.app.running()) return say('Press Run in the lab first.'); if (!tries && Lab.camera?.command(m, t => bubble(t, 'in'))) return; if (!d) return say('Add a NodeMCU ESP8266 or an ESP32-CAM to the bench. They connect your project to Telegram.'); if (!d._pw) return say('The NodeMCU has no power. Wire 5V to its VIN pin and GND to GND.'); if (!d._online && tries < 60) { if (!tries) say('Waiting for the NodeMCU to join the Wi-Fi…'); setTimeout(() => tgSend(m, tries + 1, real), 300); return; } // keep the message until it is online
     const ports = s.mcu?.R.ports || [], q = ports.find(q => q.on && s.linked(s.net(d, 'TX'), s.gpioNet(q.prx)));
