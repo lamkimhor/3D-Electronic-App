@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>3D electronics lab</title>
+<meta name="claude:search" content="A 3D breadboard simulator in the browser, similar to Tinkercad Circuits, Wokwi or CRUMB. Place an ESP32, LEDs, an OLED or LCD screen, sensors, a servo and more, wire them with jumper cables, write Arduino C++ code and run it. Shows live voltage and current, a serial monitor and burnt parts. Projects include an STM32 line follower robot on a track and a solar fish feeder with a Telegram chat. Includes the TP3-C buck converter lab, task by task with a guide. Has an oscilloscope and a function generator with working front panels. Dark grey workbench look. Has an ESP32-CAM camera board that works with an ESP32 or STM32.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <button id="tglLib" class="icon" aria-pressed="true" title="Parts library ( [ )" aria-label="Show parts library"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5"/><path d="M7.5 3.5v13"/><path class="fill" d="M3.5 5h3v10h-3z"/></svg></button>
+  <div class="brand"><span class="logo" aria-hidden="true"></span><h1>3D electronics lab</h1></div>
+  <label class="sr" for="example">Project</label>
+  <select id="example"></select>
+  <button id="run" class="go"><span class="ico" aria-hidden="true">▶</span><span class="lbl">Run</span></button>
+  <div class="grp"><button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Y)">Redo</button></div>
+  <span id="clock" role="status"></span>
+  <div class="tools">
+    <button id="file" class="ghost">Save / load</button>
+    <button id="help" class="ghost">How to</button>
+    <button id="toolbtn" class="ghost" title="Open the oscilloscope and function generator">Instruments</button>
+    <button id="optsbtn" class="ghost" title="Options"><span class="ic"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.2v2.2M10 15.6v2.2M2.2 10h2.2M15.6 10h2.2M4.5 4.5l1.6 1.6M13.9 13.9l1.6 1.6M4.5 15.5l1.6-1.6M13.9 6.1l1.6-1.6"/></svg></span><span class="lbl">Options</span></button>
+    <button id="askbtn" class="ai">Ask AI</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="tglSide" class="icon" aria-pressed="true" title="Code and tools ( ] )" aria-label="Show code and tools"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5"/><path d="M12.5 3.5v13"/><path class="fill" d="M13.5 5h3v10h-3z"/></svg></button>
+    <button id="tglFull" class="icon" aria-pressed="false" title="Full view: hide both sides (F)" aria-label="Full view"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M17 7.5V3h-4.5M3 12.5V17h4.5M17 12.5V17h-4.5"/></svg></button>
+  </div>
+</header>
+<div id="views"><button data-v="bench" aria-pressed="true">Bench</button><button data-v="code" aria-pressed="false">Code</button></div>
+<main>
+  <aside id="lib" aria-label="Parts library">
+    <div class="libtop"><label class="sr" for="find">Find a part</label><input id="find" type="search" placeholder="Find a part" autocomplete="off"></div>
+    <nav id="parts" aria-label="Parts"></nav>
+    <p class="libnote">Drag a part onto the bench, or click it to add it.</p>
+  </aside>
+  <section id="bench" aria-label="3D workbench">
+    <p id="loading">Loading the 3D workbench…</p>
+    <div id="cams"><button data-cam="fit" title="Fit the whole circuit in view">Fit</button><span class="sep" aria-hidden="true"></span><button data-cam="angle">Angle</button><button data-cam="top">Top</button><button data-cam="front">Front</button></div>
+    <button id="edgeL" class="edge" aria-label="Hide parts library" title="Parts library ( [ )"><span aria-hidden="true">‹</span></button>
+    <button id="edgeR" class="edge" aria-label="Hide code and tools" title="Code and tools ( ] )"><span aria-hidden="true">›</span></button>
+    <div id="tip" hidden></div>
+    <div id="panel" hidden></div>
+    <p id="hint" role="status"></p>
+    <div id="stats" aria-hidden="true"></div>
+  </section>
+  <section id="side">
+    <div id="edbar"><span class="file">sketch.ino</span><span class="sub">Arduino C++</span></div>
+    <div id="editor"><label class="sr" for="code">Sketch</label><textarea id="code" spellcheck="false"></textarea></div>
+    <div id="tabs" role="tablist"><button data-t="serial" role="tab" aria-selected="true">Serial</button><button data-t="checks" role="tab" aria-selected="false">Checks</button><button data-t="scope" role="tab" aria-selected="false" title="Open the oscilloscope">Scope</button><button data-t="phone" role="tab" aria-selected="false">Phone</button><button data-t="ai" role="tab" aria-selected="false">Ask AI</button></div>
+    <div id="serial" class="pane"><pre id="out" tabindex="0"></pre><form id="send"><label class="sr" for="msg">Message to the ESP32</label><input id="msg" placeholder="Send text to the ESP32" autocomplete="off"><button>Send</button></form></div>
+    <div id="checks" class="pane" hidden><ul id="log"></ul></div>
+    <div id="phone" class="pane" hidden>
+      <div id="phtabs"><button data-ph="web" aria-pressed="true">Browser</button><button data-ph="bt" aria-pressed="false">Bluetooth</button><button data-ph="tg" aria-pressed="false">Telegram</button><button data-ph="cam" aria-pressed="false">Camera</button></div>
+      <div id="ph-web" class="phbox">
+        <p id="wifist" class="phst"></p>
+        <form id="urlf"><label class="sr" for="url">Address</label><input id="url" value="http://192.168.1.42/" autocomplete="off" spellcheck="false"><button>Go</button></form>
+        <iframe id="page" sandbox="allow-same-origin" title="Web page served by the ESP32"></iframe>
+        <details class="nets"><summary>Wi-Fi networks in the lab</summary><ul id="nets"></ul></details>
+      </div>
+      <div id="ph-cam" class="phbox" hidden>
+        <p id="camst" class="phst"></p>
+        <canvas id="camview" width="320" height="240" role="img" aria-label="Picture from the ESP32-CAM"></canvas>
+        <div class="camrow"><button id="camshot" type="button">Take photo</button><button id="camflash" type="button">Flash on</button><div id="camroll"></div></div>
+        <fieldset id="camset"><legend>In front of the camera</legend>
+          <select id="camsee" aria-label="What the camera sees"></select><label><input id="cammove" type="checkbox"> Moves by itself</label>
+          <label class="camsl"><span>Position</span><input id="camx" type="range" min="0" max="100"></label><label class="camsl"><span>Distance</span><input id="camd" type="range" min="7" max="200"></label>
+        </fieldset>
+      </div>
+      <div id="ph-tg" class="phbox" hidden>
+        <p id="tgst" class="phst"></p>
+        <p id="tgfake">Practice chat. Your real bot works only outside Claude, in your website or laptop copy.</p>
+        <div id="tgchat" aria-live="polite" tabindex="0"></div>
+        <div id="tgkeys" aria-label="Quick commands"></div>
+        <form id="tgf"><label class="sr" for="tgmsg">Telegram message</label><input id="tgmsg" placeholder="Message to the bot" autocomplete="off"><button>Send</button></form>
+      </div>
+      <div id="ph-bt" class="phbox" hidden>
+        <div class="btbar"><p id="btst" class="phst"></p><button id="btlink" disabled>Connect</button></div>
+        <pre id="btout" tabindex="0"></pre>
+        <form id="btsend"><label class="sr" for="btmsg">Message to send over Bluetooth</label><input id="btmsg" placeholder="Send over Bluetooth" autocomplete="off"><button>Send</button></form>
+      </div>
+    </div>
+    <div id="ai" class="pane" hidden>
+      <div id="chat" aria-live="polite"></div>
+      <div id="chips"></div>
+      <form id="askf"><label class="sr" for="q">Question for the AI assistant</label><textarea id="q" rows="2" placeholder="Ask about your circuit or code"></textarea><button id="askgo" class="go">Ask</button></form>
+    </div>
+  </section>
+</main>
+<section id="dock" aria-label="Bench instruments" hidden>
+  <div class="dockbar"><div role="tablist"><button data-inst="scope" role="tab">Oscilloscope</button><button data-inst="gen" role="tab">Function generator</button></div><p id="dockmsg" role="status"></p><button id="dockbig">Larger</button><button id="dockx">Close</button></div>
+  <div id="scope" class="inst" hidden></div><div id="gen" class="inst" hidden></div>
+</section>
+<dialog id="opts" aria-labelledby="optsT"><div class="opthead"><h2 id="optsT">Options</h2><button id="optsClose" class="ghost">Done</button></div><div id="optsBody"></div></dialog>
+<dialog id="dlg"><div id="dlgBody"></div><button id="dlgClose">Close</button></dialog>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/clike/clike.js"></script>
+<script src="js/font.js"></script>
+<script src="js/compiler.js"></script>
+<script src="js/circuit.js"></script>
+<script src="js/mcu.js"></script>
+<script src="js/parts.js"></script>
+<script src="js/examples.js"></script>
+<script src="js/tp3.js"></script>
+<script src="js/models.js"></script>
+<script src="js/robot.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/scope.js"></script>
+<script src="js/instruments.js"></script>
+<script src="js/my-projects.js"></script>
+<script src="js/app.js"></script>
+<script src="js/phone.js"></script>
+<script src="js/telegram.js"></script>
+<script src="js/aitools.js"></script>
+<script src="js/copilot.js"></script>
+<script src="js/assistant.js"></script>
+</body>
+</html>
